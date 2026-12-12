@@ -1,0 +1,74 @@
+# Prompt estilo "píldoras" con la paleta Rose Pine (igual que tmux y nvim)
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = true
+palette = "rose_pine"
+
+format = """
+[\ue0b6](iris)$directory[\ue0b0](fg:iris bg:overlay)$git_branch$git_status[\ue0b0](fg:overlay bg:surface)$golang$nodejs$python$rust[\ue0b4](fg:surface)$cmd_duration
+$character"""
+
+[palettes.rose_pine]
+base = "#191724"
+surface = "#1f1d2e"
+overlay = "#26233a"
+muted = "#6e6a86"
+subtle = "#908caa"
+text = "#e0def4"
+love = "#eb6f92"
+gold = "#f6c177"
+rose = "#ebbcba"
+pine = "#31748f"
+foam = "#9ccfd8"
+iris = "#c4a7e7"
+
+[directory]
+style = "fg:base bg:iris bold"
+format = "[ \uf07c $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = "\ue0a0"
+style = "fg:foam bg:overlay"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "fg:love bg:overlay"
+format = "[($all_status$ahead_behind )]($style)"
+modified = "●"
+staged = "+"
+untracked = "?"
+deleted = "✘"
+ahead = "⇡${count}"
+behind = "⇣${count}"
+
+[golang]
+symbol = "\ue627"
+style = "fg:foam bg:surface"
+format = "[ $symbol $version ]($style)"
+
+[nodejs]
+symbol = "\ued0d"
+style = "fg:pine bg:surface"
+format = "[ $symbol $version ]($style)"
+
+[python]
+symbol = "\ue73c"
+style = "fg:gold bg:surface"
+format = "[ $symbol $version ]($style)"
+
+[rust]
+symbol = "\ue7a8"
+style = "fg:rose bg:surface"
+format = "[ $symbol $version ]($style)"
+
+[cmd_duration]
+min_time = 2000
+style = "fg:muted"
+format = " [took $duration]($style)"
+
+[character]
+success_symbol = "[❯](bold iris)"
+error_symbol = "[❯](bold love)"
+vimcmd_symbol = "[❮](bold foam)"

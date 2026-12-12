@@ -1,0 +1,164 @@
+-- Vista de cambios sin commit: lista de archivos (20%) + archivo con diff overlay (80%).
+-- Se abre sola al ejecutar `nvim` sin argumentos dentro de un repo con cambios.
+-- Reabrir con :Changes o <leader>gc. En la lista: j/k previsualiza, <CR> abre el
+-- archivo a pantalla completa (oculta la lista; vuelve con ,gc), a hace git add / quita del stage, A add de todo, r refresca, q cierra.
+-- ● = en stage, ○ = sin stage.
+local M = { state = nil }
+
+local function git_root()
+    local out = vim.system({ "git", "rev-parse", "--show-toplevel" }, { text = true }):wait()
+    if out.code ~= 0 then return nil end
+    return vim.trim(out.stdout)
+end
+
+local function changed_files(root)
+    local out = vim.system({ "git", "-C", root, "status", "--porcelain", "-uall" }, { text = true }):wait()
+    local files = {}
+    for line in vim.gsplit(out.stdout or "", "\n", { trimempty = true }) do
+        local status, path = line:sub(1, 2), line:sub(4)
+        path = path:match("-> (.+)$") or path
+        path = path:gsub('^"(.*)"$', "%1")
+        table.insert(files, { status = status, path = path, staged = status:sub(1, 1) ~= " " and status:sub(1, 1) ~= "?" })
+    end
+    return files
+end
+
+local function valid(s)
+    return s and vim.api.nvim_win_is_valid(s.list_win) and vim.api.nvim_win_is_valid(s.file_win)
+end
+
+local function render(s)
+    s.files = changed_files(s.root)
+    local lines = {}
+    for _, f in ipairs(s.files) do
+        table.insert(lines, string.format("%s %s %s", f.staged and "●" or "○", f.status, f.path))
+    end
+    if #lines == 0 then lines = { "  (sin cambios)" } end
+    vim.bo[s.list_buf].modifiable = true
+    vim.api.nvim_buf_set_lines(s.list_buf, 0, -1, false, lines)
+    vim.bo[s.list_buf].modifiable = false
+end
+
+local function preview(s)
+    local row = vim.api.nvim_win_get_cursor(s.list_win)[1]
+    local f = s.files[row]
+    if not f or f.path == s.current then return end
+    s.current = f.path
+    vim.api.nvim_win_call(s.file_win, function()
+        vim.cmd.edit(vim.fn.fnameescape(s.root .. "/" .. f.path))
+        -- Salta al primer cambio cuando mini.diff termine de calcular los hunks
+        vim.defer_fn(function()
+            if vim.api.nvim_win_is_valid(s.file_win) then
+                vim.api.nvim_win_call(s.file_win, function() pcall(MiniDiff.goto_hunk, "first") end)
+            end
+        end, 150)
+    end)
+end
+
+local function close(s)
+    if vim.fn.tabpagenr("$") > 1 then
+        vim.cmd.tabclose(vim.api.nvim_tabpage_get_number(s.tab))
+    else
+        vim.api.nvim_win_close(s.list_win, true)
+    end
+    M.state = nil
+end
+
+function M.open(opts)
+    opts = opts or {}
+    if valid(M.state) then
+        vim.api.nvim_set_current_tabpage(M.state.tab)
+        vim.api.nvim_set_current_win(M.state.list_win)
+        render(M.state)
+        return
+    end
+
+    local root = git_root()
+    if not root then
+        if not opts.silent then vim.notify("No es un repo git", vim.log.levels.WARN) end
+        return
+    end
+    if #changed_files(root) == 0 then
+        if not opts.silent then vim.notify("Sin cambios pendientes") end
+        return
+    end
+
+    -- Si la pestaña actual tiene una sola ventana (p. ej. tras <CR>), la reutiliza
+    local cur_buf = vim.api.nvim_get_current_buf()
+    local cur_file = vim.api.nvim_buf_get_name(cur_buf)
+    if not opts.reuse_tab and #vim.api.nvim_tabpage_list_wins(0) > 1 then vim.cmd.tabnew() end
+    local s = { root = root, tab = vim.api.nvim_get_current_tabpage(), file_win = vim.api.nvim_get_current_win() }
+    vim.cmd("topleft vsplit")
+    s.list_win = vim.api.nvim_get_current_win()
+    s.list_buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_win_set_buf(s.list_win, s.list_buf)
+    vim.api.nvim_buf_set_name(s.list_buf, "changes://" .. root)
+    vim.bo[s.list_buf].filetype = "changes"
+    vim.bo[s.list_buf].bufhidden = "wipe"
+    vim.api.nvim_win_set_width(s.list_win, math.floor(vim.o.columns * 0.2))
+    vim.wo[s.list_win].winfixwidth = true
+    vim.wo[s.list_win].number = false
+    vim.wo[s.list_win].relativenumber = false
+    vim.wo[s.list_win].signcolumn = "no"
+    vim.wo[s.list_win].cursorline = true
+    vim.wo[s.list_win].wrap = false
+    M.state = s
+
+    render(s)
+    -- Coloca el cursor en el archivo que estabas viendo, si está en la lista
+    for i, f in ipairs(s.files) do
+        if s.root .. "/" .. f.path == cur_file then
+            s.current = f.path
+            vim.api.nvim_win_set_cursor(s.list_win, { i, 0 })
+        end
+    end
+    preview(s)
+
+    local map = function(lhs, fn) vim.keymap.set("n", lhs, fn, { buffer = s.list_buf, nowait = true }) end
+    -- <CR>: abre el archivo a pantalla completa y oculta la lista (vuelve con ,gc)
+    map("<CR>", function()
+        preview(s)
+        vim.api.nvim_set_current_win(s.file_win)
+        vim.api.nvim_win_close(s.list_win, true)
+        M.state = nil
+    end)
+    map("r", function() s.current = nil; render(s); preview(s) end)
+    map("q", function() close(s) end)
+    -- a: git add / quitar del stage el archivo bajo el cursor. A: add de todo.
+    map("a", function()
+        local f = s.files[vim.api.nvim_win_get_cursor(s.list_win)[1]]
+        if not f then return end
+        local cmd = f.staged and { "restore", "--staged", "--", f.path } or { "add", "--", f.path }
+        local out = vim.system({ "git", "-C", s.root, unpack(cmd) }, { text = true }):wait()
+        if out.code ~= 0 then vim.notify(out.stderr, vim.log.levels.ERROR) end
+        render(s)
+    end)
+    map("A", function()
+        vim.system({ "git", "-C", s.root, "add", "-A" }):wait()
+        render(s)
+    end)
+
+    local group = vim.api.nvim_create_augroup("ChangesView", { clear = true })
+    vim.api.nvim_create_autocmd("CursorMoved", { group = group, buffer = s.list_buf, callback = function() preview(s) end })
+    -- Al volver a la lista, refresca (por si hubo cambios nuevos)
+    vim.api.nvim_create_autocmd("BufEnter", {
+        group = group,
+        buffer = s.list_buf,
+        callback = function() render(s) end,
+    })
+end
+
+vim.api.nvim_create_user_command("Changes", function() M.open() end, { desc = "Vista de cambios sin commit" })
+vim.keymap.set("n", "<leader>gc", function() M.open() end, { desc = "Vista de cambios (git)" })
+
+vim.api.nvim_create_autocmd("VimEnter", {
+    desc = "Abrir vista de cambios al iniciar sin argumentos",
+    once = true,
+    callback = function()
+        if vim.fn.argc() == 0 and vim.fn.line2byte("$") == -1 then
+            M.open({ silent = true, reuse_tab = true })
+        end
+    end,
+})
+
+return M

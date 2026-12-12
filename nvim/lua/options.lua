@@ -40,3 +40,10 @@ vim.api.nvim_create_autocmd("TextYankPost", {
         vim.hl.on_yank()
     end,
 })
+
+-- Recargar buffers cuando un archivo cambia fuera de Neovim (p. ej. ediciones de Claude Code)
+vim.opt.autoread = true
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "TermLeave" }, {
+    desc = "Check for external file changes",
+    command = "silent! checktime",
+})
