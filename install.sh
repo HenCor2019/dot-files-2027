@@ -84,6 +84,8 @@ link starship/starship.toml    "$HOME/.config/starship.toml"
 link opencode/opencode.jsonc   "$HOME/.config/opencode/opencode.jsonc"
 link opencode/AGENTS.md        "$HOME/.config/opencode/AGENTS.md"
 link projects/projects.sh      "$HOME/.local/bin/projects"
+link claude/skills/grill-me   "$HOME/.claude/skills/grill-me"
+link claude/skills/grilling   "$HOME/.claude/skills/grilling"
 mkdir -p "$HOME/projects"
 
 # Docker: se copia (no se enlaza) porque docker guarda credenciales en ese archivo
