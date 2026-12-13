@@ -86,6 +86,8 @@ link opencode/AGENTS.md        "$HOME/.config/opencode/AGENTS.md"
 link projects/projects.sh      "$HOME/.local/bin/projects"
 link claude/skills/grill-me   "$HOME/.claude/skills/grill-me"
 link claude/skills/grilling   "$HOME/.claude/skills/grilling"
+link claude/skills/grill-with-docs "$HOME/.claude/skills/grill-with-docs"
+link claude/skills/domain-modeling "$HOME/.claude/skills/domain-modeling"
 mkdir -p "$HOME/projects"
 
 # Docker: se copia (no se enlaza) porque docker guarda credenciales en ese archivo
