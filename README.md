@@ -20,6 +20,7 @@ iTerm2 + zsh + starship + tmux + Neovim, Docker con Colima, y agentes de IA
 | `opencode/` | opencode con context-mode y el MCP de codegraph | `~/.config/opencode/` |
 | `docker/` | Docker CLI apuntando a Colima | `~/.docker/config.json` (copia) |
 | `iterm2/` | Tema Rosé Pine + perfil con Nerd Font | Perfil dinámico de iTerm2 |
+| `node/` | `.nvmrc` con la versión de Node del equipo (nvm) | `nvm alias default` |
 | `Brewfile` | Todos los paquetes de Homebrew | — |
 | `install.sh` | Instala y enlaza todo | — |
 
@@ -45,6 +46,10 @@ cd ~/dot-files-2027
 El script se puede correr cuantas veces quieras. Si ya tienes un archivo
 (p. ej. `~/.zshrc`), lo mueve a `~/.dotfiles-backup/<fecha>/` antes de enlazar.
 Para solo rehacer los enlaces sin instalar nada: `./install.sh --links`.
+
+**Node (nvm):** el script te muestra las LTS más recientes y pregunta qué versión
+instalar (Enter = la guardada en `node/.nvmrc`). Para actualizar más adelante:
+`./install.sh --node`, y luego commitea el `node/.nvmrc` nuevo.
 
 ### Pasos manuales después del script
 

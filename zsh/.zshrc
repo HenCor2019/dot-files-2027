@@ -3,10 +3,14 @@ export PATH="$HOME/.local/bin:$PATH"
 # pnpm
 export PNPM_HOME="$HOME/Library/pnpm"
 case ":$PATH:" in
-  ":$PNPM_HOME/bin:"*) ;;
+  *":$PNPM_HOME/bin:"*) ;;
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
 # pnpm end
+
+# nvm: la versión por defecto la elige `./install.sh --node` (queda en node/.nvmrc)
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
 # aliases
 alias e='nvim'
@@ -17,7 +21,7 @@ alias p='projects'
 alias ls='eza --icons --group-directories-first'
 alias ll='eza -lh --icons --git --group-directories-first'
 alias la='eza -lah --icons --git --group-directories-first'
-alias tree='eza --tree --icons'
+alias tree='eza --tree --icons=auto'
 alias cat='bat --paging=never'
 export BAT_THEME="ansi"
 
