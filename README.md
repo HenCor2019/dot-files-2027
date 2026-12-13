@@ -18,6 +18,7 @@ iTerm2 + zsh + starship + tmux + Neovim, Docker con Colima, y agentes de IA
 | `starship/` | Prompt estilo píldoras | `~/.config/starship.toml` |
 | `projects/` | Comando `p`: abre un proyecto y sus repos en tmux | `~/.local/bin/projects` |
 | `opencode/` | opencode con context-mode y el MCP de codegraph | `~/.config/opencode/` |
+| `claude/skills/` | Skills de Claude Code: `/grill-me` (te interroga sobre un plan), de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) | `~/.claude/skills/` |
 | `docker/` | Docker CLI apuntando a Colima | `~/.docker/config.json` (copia) |
 | `iterm2/` | Tema Rosé Pine + perfil con Nerd Font | Perfil dinámico de iTerm2 |
 | `node/` | `.nvmrc` con la versión de Node del equipo (nvm) | `nvm alias default` |
