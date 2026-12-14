@@ -201,8 +201,10 @@ nvim/
 |-------|--------|
 | `-` | Abrir el explorador |
 | `<leader>-` | Abrir el explorador en el archivo actual |
-| `<CR>` | Entrar en directorio / abrir archivo |
-| `L` | Entrar y abrir en ventana |
+| `<leader>bb` | Abrir solo la carpeta del archivo actual (sin las carpetas desde la raíz) |
+| `a` (dentro del explorador) | Pide un nombre y lo crea en la carpeta enfocada: `util.ts` crea y abre el archivo, `sub/util.ts` crea las carpetas que falten, `sub/` crea solo la carpeta |
+| `<CR>` | Entrar en directorio / abrir archivo y cerrar el explorador |
+| `L` | Abrir archivo dejando el explorador abierto |
 | `_` / `H` | Salir del directorio |
 
 ### Buscador (mini.pick)
