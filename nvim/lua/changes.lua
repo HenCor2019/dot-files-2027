@@ -1,7 +1,7 @@
 -- Vista de cambios sin commit: lista de archivos (20%) + archivo con diff overlay (80%).
 -- Se abre sola al ejecutar `nvim` sin argumentos dentro de un repo con cambios.
--- Reabrir con :Changes o <leader>gc. En la lista: j/k previsualiza, <CR> abre el
--- archivo a pantalla completa (oculta la lista; vuelve con ,gc), a hace git add / quita del stage, A add de todo, r refresca, q cierra.
+-- Abrir / volver a la lista con :Changes o <leader>gc. En la lista: j/k previsualiza, <CR> entra
+-- al archivo (la lista queda abierta), a hace git add / quita del stage, A add de todo, r refresca, q cierra.
 -- ● = en stage, ○ = sin stage.
 local M = { state = nil }
 
@@ -39,6 +39,15 @@ local function render(s)
     vim.bo[s.list_buf].modifiable = false
 end
 
+-- Salta al primer hunk del buffer en la ventana de archivo (sin moverle el foco)
+local function jump_first_hunk(s, buf)
+    if not vim.api.nvim_win_is_valid(s.file_win) or vim.api.nvim_win_get_buf(s.file_win) ~= buf then return end
+    local data = MiniDiff.get_buf_data(buf)
+    if not data or #data.hunks == 0 then return false end
+    vim.api.nvim_win_call(s.file_win, function() pcall(MiniDiff.goto_hunk, "first") end)
+    return true
+end
+
 local function preview(s)
     local row = vim.api.nvim_win_get_cursor(s.list_win)[1]
     local f = s.files[row]
@@ -46,16 +55,28 @@ local function preview(s)
     s.current = f.path
     vim.api.nvim_win_call(s.file_win, function()
         vim.cmd.edit(vim.fn.fnameescape(s.root .. "/" .. f.path))
-        -- Salta al primer cambio cuando mini.diff termine de calcular los hunks
-        vim.defer_fn(function()
-            if vim.api.nvim_win_is_valid(s.file_win) then
-                vim.api.nvim_win_call(s.file_win, function() pcall(MiniDiff.goto_hunk, "first") end)
-            end
-        end, 150)
     end)
+    local buf = vim.api.nvim_win_get_buf(s.file_win)
+    -- nvim_win_call no dispara BufEnter, así que mini.diff no se activa solo:
+    -- se activa a mano para que el overlay se vea sin entrar al archivo.
+    if not MiniDiff.get_buf_data(buf) then
+        pcall(MiniDiff.enable, buf)
+    end
+    -- Si el diff ya está calculado salta ya; si no, al llegar MiniDiffUpdated
+    s.pending_jump = not jump_first_hunk(s, buf) and buf or nil
+end
+
+-- Debounce: al mantener j/k solo se carga el archivo donde te detienes
+local function schedule_preview(s)
+    s.timer = s.timer or vim.uv.new_timer()
+    s.timer:stop()
+    s.timer:start(40, 0, vim.schedule_wrap(function()
+        if valid(s) then preview(s) end
+    end))
 end
 
 local function close(s)
+    if s.timer then s.timer:stop() end
     if vim.fn.tabpagenr("$") > 1 then
         vim.cmd.tabclose(vim.api.nvim_tabpage_get_number(s.tab))
     else
@@ -83,7 +104,7 @@ function M.open(opts)
         return
     end
 
-    -- Si la pestaña actual tiene una sola ventana (p. ej. tras <CR>), la reutiliza
+    -- Si la pestaña actual tiene una sola ventana (p. ej. tras cerrar la lista), la reutiliza
     local cur_buf = vim.api.nvim_get_current_buf()
     local cur_file = vim.api.nvim_buf_get_name(cur_buf)
     if not opts.reuse_tab and #vim.api.nvim_tabpage_list_wins(0) > 1 then vim.cmd.tabnew() end
@@ -115,12 +136,11 @@ function M.open(opts)
     preview(s)
 
     local map = function(lhs, fn) vim.keymap.set("n", lhs, fn, { buffer = s.list_buf, nowait = true }) end
-    -- <CR>: abre el archivo a pantalla completa y oculta la lista (vuelve con ,gc)
+    -- <CR>: pasa el foco al archivo; la lista sigue abierta (vuelve a ella con ,gc o <C-w>h)
     map("<CR>", function()
+        if s.timer then s.timer:stop() end
         preview(s)
         vim.api.nvim_set_current_win(s.file_win)
-        vim.api.nvim_win_close(s.list_win, true)
-        M.state = nil
     end)
     map("r", function() s.current = nil; render(s); preview(s) end)
     map("q", function() close(s) end)
@@ -139,7 +159,15 @@ function M.open(opts)
     end)
 
     local group = vim.api.nvim_create_augroup("ChangesView", { clear = true })
-    vim.api.nvim_create_autocmd("CursorMoved", { group = group, buffer = s.list_buf, callback = function() preview(s) end })
+    vim.api.nvim_create_autocmd("CursorMoved", { group = group, buffer = s.list_buf, callback = function() schedule_preview(s) end })
+    vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "MiniDiffUpdated",
+        callback = function()
+            local buf = vim.api.nvim_get_current_buf()
+            if s.pending_jump == buf and jump_first_hunk(s, buf) then s.pending_jump = nil end
+        end,
+    })
     -- Al volver a la lista, refresca (por si hubo cambios nuevos)
     vim.api.nvim_create_autocmd("BufEnter", {
         group = group,
