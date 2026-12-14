@@ -153,6 +153,7 @@ Detalle completo en [`nvim/README.md`](nvim/README.md). Lo más nuevo:
 | `,gc` / `:Changes` | Reabrir la vista de cambios |
 | En la lista: `j`/`k` · `Enter` · `a` · `A` · `r` · `q` | Previsualizar · abrir · stage/unstage · stage todo · refrescar · cerrar |
 | `,ca` | Popup con la ventana del agente del proyecto (misma conversación) y la ruta del archivo ya escrita; en visual, con las líneas (`ruta:L10-20`). Cierra con `prefix` `d` |
+| `,bb` | Explorador solo en la carpeta del archivo actual; dentro, `a` pide un nombre y crea el archivo (o `carpeta/`) |
 
 ### Docker (Colima)
 

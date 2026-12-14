@@ -37,7 +37,7 @@ vim.opt.signcolumn = "yes"
 vim.api.nvim_create_autocmd("TextYankPost", {
     desc = "Highlight when yanking (copying) text",
     callback = function()
-        vim.hl.on_yank()
+        vim.hl.hl_op() -- reemplaza a vim.hl.on_yank(), deprecated en nvim 0.13
     end,
 })
 
