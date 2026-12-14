@@ -35,7 +35,7 @@ eval "$(zoxide init zsh)"
 
 # z <algo>: salta con zoxide a la carpeta y la abre en su propia sesión de tmux.
 # Si la sesión ya existe, solo cambia a ella. `z` solo o `z -` funcionan como siempre.
-# Nombre de sesión: "padre-carpeta" (p. ej. ~/projects/fpm -> projects-fpm),
+# Nombre de sesión: "padre-carpeta" (p. ej. ~/projects/acme -> projects-acme),
 # o solo "carpeta" si está directo en tu home.
 z() {
   if [[ $# -eq 0 || "$1" == "-" ]] || ! command -v tmux >/dev/null; then
