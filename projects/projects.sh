@@ -12,6 +12,7 @@
 #                               ventana "stack" = lazydocker, si algún repo elegido
 #                               tiene docker-compose/compose o .project dice DOCKER=1
 #   sesión "<proyecto>-<repo>": una por repo elegido (salta entre ellas con prefix+s)
+#   En nvim, ,ca abre un popup con la ventana del agente (ventana 2 de la sesión del proyecto)
 #
 # Config opcional por proyecto en <proyecto>/.project (solo líneas KEY=VALUE):
 #   AGENT=opencode       agente preseleccionado (por defecto: $PROJECTS_AGENT o claude)
@@ -126,6 +127,8 @@ fi
 # ── 4. Sesión base del proyecto ──────────────────────────────
 if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
   tmux new-session -d -s "$SESSION" -n main -c "$DIR"
+  # @project: el popup del agente en nvim (,ca) lo usa para encontrar la sesión base
+  tmux set-option -t "=$SESSION:" @project "$SESSION"
   if [ "$AGENT" = none ] || [ "$AGENT" = ninguno ]; then
     :
   elif command -v "$AGENT" >/dev/null; then
@@ -164,6 +167,7 @@ for r in ${selected[@]+"${selected[@]}"}; do
   name="$SESSION-$(session_name "$r")"
   tmux has-session -t "=$name" 2>/dev/null && continue
   tmux new-session -d -s "$name" -n "$r" -c "$DIR/$r"
+  tmux set-option -t "=$name:" @project "$SESSION"
 done
 
 # ── 6. Entrar ─────────────────────────────────────────────────
