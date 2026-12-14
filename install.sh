@@ -42,6 +42,8 @@ setup_node() {
     curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | PROFILE=/dev/null bash
   fi
   set +eu  # nvm.sh no es compatible con -e/-u
+  # nvm.sh se instala en tiempo de ejecución, ShellCheck no puede seguirlo
+  # shellcheck source=/dev/null
   . "$NVM_DIR/nvm.sh"
   local saved choice
   saved="$(cat "$DOT/node/.nvmrc" 2>/dev/null || echo "lts/*")"
@@ -71,6 +73,8 @@ if ! $ONLY_LINKS; then
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   fi
   eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+  # Comillas simples a propósito: se escribe literal en .zprofile
+  # shellcheck disable=SC2016
   grep -qs 'brew shellenv' "$HOME/.zprofile" || echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> "$HOME/.zprofile"
   brew bundle --file="$DOT/Brewfile"
 fi
