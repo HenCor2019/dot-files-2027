@@ -89,10 +89,14 @@ link opencode/opencode.jsonc   "$HOME/.config/opencode/opencode.jsonc"
 link opencode/AGENTS.md        "$HOME/.config/opencode/AGENTS.md"
 link projects/projects.sh      "$HOME/.local/bin/projects"
 link claude/CLAUDE.md          "$HOME/.claude/CLAUDE.md"
-link claude/skills/grill-me   "$HOME/.claude/skills/grill-me"
-link claude/skills/grilling   "$HOME/.claude/skills/grilling"
-link claude/skills/grill-with-docs "$HOME/.claude/skills/grill-with-docs"
-link claude/skills/domain-modeling "$HOME/.claude/skills/domain-modeling"
+# Reglas y skills compartidas entre agentes (Claude Code, opencode, Copilot)
+link agents                    "$HOME/.config/agents"
+link agents/AGENTS.md          "$HOME/.copilot/copilot-instructions.md"
+for s in "$DOT"/agents/skills/*/; do
+  s="$(basename "$s")"
+  link "agents/skills/$s" "$HOME/.claude/skills/$s"   # Claude Code (opencode también la lee)
+  link "agents/skills/$s" "$HOME/.agents/skills/$s"   # Copilot (y opencode)
+done
 mkdir -p "$HOME/projects"
 
 # Docker: se copia (no se enlaza) porque docker guarda credenciales en ese archivo
