@@ -18,6 +18,7 @@ iTerm2 + zsh + starship + tmux + Neovim, Docker con Colima, y agentes de IA
 | `starship/` | Prompt estilo píldoras | `~/.config/starship.toml` |
 | `projects/` | Comando `p`: abre un proyecto y sus repos en tmux | `~/.local/bin/projects` |
 | `opencode/` | opencode con context-mode y el MCP de codegraph | `~/.config/opencode/` |
+| `claude/CLAUDE.md` | Instrucciones globales de Claude Code (p. ej. cómo usar Docker sin bloquearse) | `~/.claude/CLAUDE.md` |
 | `claude/skills/` | Skills de Claude Code: `/grill-me` (te interroga sobre un plan), `/grill-with-docs` (igual, pero escribe `GLOSSARY.md` y ADRs), de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) | `~/.claude/skills/` |
 | `docker/` | Docker CLI apuntando a Colima | `~/.docker/config.json` (copia) |
 | `iterm2/` | Tema Rosé Pine + perfil con Nerd Font | Perfil dinámico de iTerm2 |
@@ -103,7 +104,7 @@ Organiza tu trabajo así:
 ```
 ~/projects/
 ├── fpm/              ← proyecto (cliente, empresa…)
-│   ├── .project      ← opcional: AGENT=copilot
+│   ├── .project      ← opcional: AGENT=opencode, DOCKER=1
 │   ├── orders-api/   ← repos git
 │   └── users-api/
 └── personal/
@@ -115,8 +116,13 @@ Organiza tu trabajo así:
 | `p fpm` | Va directo al proyecto `fpm` |
 
 Abre:
-- Sesión **`<proyecto>`**: ventana `main` (terminal) + ventana con el agente
-  (`claude` por defecto, o el que diga `AGENT=` en `.project`).
+- Sesión **`<proyecto>`**: ventana `main` (terminal) + ventana con el agente.
+  Al crearla te pregunta cuál abrir entre los que tengas instalados (`claude`,
+  `copilot`, `opencode` o `none`); el de `AGENT=` en `.project` (o `claude`)
+  sale primero. Para no preguntar: `p <proyecto> -a opencode`.
+- Ventana **`stack`** con `lazydocker`, si algún repo elegido tiene
+  `docker-compose.yml`/`compose.yaml` (o siempre con `DOCKER=1` en `.project`;
+  nunca con `DOCKER=0`). Ahí ves lo que levanta el agente.
 - Una sesión **`<proyecto>-<repo>`** por cada repo elegido.
 
 Salta entre ellas con `Ctrl+b` `s`. Variables opcionales: `PROJECTS_ROOT`
@@ -157,6 +163,15 @@ brew services start colima   # arrancar (y al iniciar sesión)
 docker compose up -d         # levantar un repo
 lazydocker                   # interfaz en terminal
 ```
+
+lazydocker en 30 segundos: `←`/`→` (o `[` `]`) cambia de panel (proyecto,
+contenedores, imágenes…), `↑`/`↓` elige, y a la derecha ves **logs**, stats y
+config. Sobre un contenedor: `r` reiniciar, `s` parar, `E` abrir shell, `d`
+borrar, `x` menú de acciones, `?` ayuda, `q` salir.
+
+Los agentes (`claude/CLAUDE.md`, `opencode/AGENTS.md`) levantan con
+`docker compose up -d` y leen logs con `--tail`, nunca `-f`, para no quedarse
+bloqueados. Tú los ves en la ventana `stack`.
 
 ---
 
