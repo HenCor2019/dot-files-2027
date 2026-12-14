@@ -4,19 +4,20 @@
 #   p              elige un proyecto (fzf) y luego sus repos (TAB marca varios)
 #   p <proyecto>   salta directo a ese proyecto (o filtra la lista si no existe exacto)
 #   p <proyecto> -a <agente>   abre ese agente sin preguntar (claude, copilot, opencode o none)
-#   p <proyecto> t-1234   (pendiente) analizar la task con Claude Code
+#   p <proyecto> -t <proveedor>=<id>   (pendiente) analizar una task, p. ej. -t azure=1234
 #
 # Layout por proyecto:
-#   sesión "<proyecto>":        ventana 1 "main" = terminal, ventana 2 = agente
-#                               (al crearla pregunta cuál, entre los instalados)
+#   sesión "<proyecto>":        ventana 1 "main" = terminal, ventana del agente
+#                               (al crearla pregunta cuál, entre los instalados;
+#                               queda marcada con @agent)
 #                               ventana "stack" = lazydocker, si algún repo elegido
 #                               tiene docker-compose/compose o .project dice DOCKER=1
 #   sesión "<proyecto>-<repo>": una por repo elegido (salta entre ellas con prefix+s)
-#   En nvim, ,ca abre un popup con la ventana del agente (ventana 2 de la sesión del proyecto)
+#   En nvim, ,ca abre un popup con la ventana del agente de la sesión del proyecto
 #
 # Config opcional por proyecto en <proyecto>/.project (solo líneas KEY=VALUE):
 #   AGENT=opencode       agente preseleccionado (por defecto: $PROJECTS_AGENT o claude)
-#   DOCKER=1             abre siempre la ventana "stack" (0 = nunca)
+#   DOCKER=1             abre siempre la ventana "stack" (0 = nunca; sin la línea, se detecta)
 
 set -euo pipefail
 
@@ -33,19 +34,30 @@ session_name() { local n="${1#.}"; printf '%s' "${n//[.:]/_}"; }
 command -v tmux >/dev/null || die "falta tmux"
 command -v fzf  >/dev/null || die "falta fzf"
 
-# ── 0. Argumentos: [proyecto] [-a agente] [t-1234] ───────────
+# ── 0. Argumentos: [proyecto] [-a agente] [-t proveedor=id] ──
 AGENT_ARG="" TASK="" args=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     -a|--agent) [ -n "${2:-}" ] || die "-a necesita un agente"; AGENT_ARG="$2"; shift 2 ;;
     -a=*|--agent=*) AGENT_ARG="${1#*=}"; shift ;;
-    t-*|T-*) TASK="$1"; shift ;;
+    -t|--task) [ -n "${2:-}" ] || die "-t necesita <proveedor>=<id>"; TASK="$2"; shift 2 ;;
+    -t=*|--task=*) TASK="${1#*=}"; shift ;;
     -*) die "opción desconocida: $1" ;;
     *) args+=("$1"); shift ;;
   esac
 done
 [ ${#args[@]} -le 1 ] || die "argumento desconocido: ${args[1]}"
+
+# La task lleva su proveedor (azure=1234, jira=ABC-12…) para no casarse con uno
+TASK_PROVIDER="" TASK_ID=""
+if [ -n "$TASK" ]; then
+  case "$TASK" in
+    *=*) TASK_PROVIDER="${TASK%%=*}" TASK_ID="${TASK#*=}" ;;
+    *) die "-t espera <proveedor>=<id>, p. ej. -t azure=1234" ;;
+  esac
+  [ -n "$TASK_PROVIDER" ] && [ -n "$TASK_ID" ] || die "-t espera <proveedor>=<id>, p. ej. -t azure=1234"
+fi
 set -- ${args[@]+"${args[@]}"}
 
 # ── 1. Elegir proyecto ────────────────────────────────────────
@@ -70,7 +82,7 @@ fi
 DIR="$ROOT/$project"
 SESSION="$(session_name "$project")"
 
-[ -z "$TASK" ] || die "el modo task ($TASK) todavía no está implementado"
+[ -z "$TASK" ] || die "el modo task ($TASK_PROVIDER #$TASK_ID) todavía no está implementado"
 
 # ── 2. Config del proyecto (.project, sin ejecutar nada) ─────
 project_conf() {   # project_conf KEY → valor (vacío si no está)
@@ -80,6 +92,7 @@ project_conf() {   # project_conf KEY → valor (vacío si no está)
 AGENT="$DEFAULT_AGENT"
 v="$(project_conf AGENT)"; [ -n "$v" ] && AGENT="$v"
 DOCKER="$(project_conf DOCKER)"
+case "$DOCKER" in ""|0|1) ;; *) die "DOCKER en $DIR/.project debe ser 1 o 0 (no '$DOCKER')" ;; esac
 
 # Elegir agente: solo si la sesión todavía no existe (si existe, ya tiene el suyo)
 if [ -n "$AGENT_ARG" ]; then
@@ -131,11 +144,19 @@ if ! tmux has-session -t "=$SESSION" 2>/dev/null; then
   tmux set-option -t "=$SESSION:" @project "$SESSION"
   if [ "$AGENT" = none ] || [ "$AGENT" = ninguno ]; then
     :
-  elif command -v "$AGENT" >/dev/null; then
-    tmux new-window -d -t "=$SESSION:" -n "$AGENT" -c "$DIR" "$AGENT; exec \$SHELL"
   else
-    tmux new-window -d -t "=$SESSION:" -n "$AGENT" -c "$DIR"
-    tmux send-keys -t "=$SESSION:$AGENT" "echo 'projects: no encuentro $AGENT'" Enter
+    # @agent marca la ventana: el popup de nvim (,ca) la busca así y no por
+    # número, porque sin agente la ventana 2 puede ser "stack" (lazydocker)
+    # El agente se escribe en una shell interactiva (no "agente; exec $SHELL"):
+    # así corre en primer plano y tmux lo ve en #{pane_current_command}, que es
+    # lo que ,ca revisa; al salir del agente quedas en esa misma shell.
+    win="$(tmux new-window -d -P -F '#{window_id}' -t "=$SESSION:" -n "$AGENT" -c "$DIR")"
+    if command -v "$AGENT" >/dev/null; then
+      tmux send-keys -t "$win" "$AGENT" Enter
+    else
+      tmux send-keys -t "$win" "echo 'projects: no encuentro $AGENT'" Enter
+    fi
+    tmux set-option -w -t "$win" @agent "$AGENT"
   fi
 fi
 
@@ -151,8 +172,8 @@ has_compose() {
 }
 want_stack=false
 case "$DOCKER" in
-  1|true|yes|si) want_stack=true ;;
-  0|false|no) ;;
+  1) want_stack=true ;;
+  0) ;;
   *) for r in ${selected[@]+"${selected[@]}"}; do
        has_compose "$DIR/$r" && { want_stack=true; break; }
      done ;;

@@ -151,7 +151,7 @@ Detalle completo en [`nvim/README.md`](nvim/README.md). Lo más nuevo:
 | `e` en un repo con cambios | Vista de cambios: lista (20%) + diff (80%) |
 | `,gc` / `:Changes` | Reabrir la vista de cambios |
 | En la lista: `j`/`k` · `Enter` · `a` · `A` · `r` · `q` | Previsualizar · abrir · stage/unstage · stage todo · refrescar · cerrar |
-| `,ca` | Popup con el agente de la ventana 2 (misma conversación) y la ruta del archivo ya escrita; en visual, con las líneas (`ruta:L10-20`). Cierra con `prefix` `d` |
+| `,ca` | Popup con la ventana del agente del proyecto (misma conversación) y la ruta del archivo ya escrita; en visual, con las líneas (`ruta:L10-20`). Cierra con `prefix` `d` |
 
 ### Docker (Colima)
 
