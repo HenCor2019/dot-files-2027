@@ -1,13 +1,14 @@
 -- Habla con el agente del proyecto (claude, opencode, copilot…) sin salir de nvim.
--- <leader>ca abre un popup de tmux con la ventana 2 de la sesión del proyecto,
--- donde `p` abre el agente: es el mismo proceso y la misma conversación.
+-- <leader>ca abre un popup de tmux con la ventana del agente de la sesión del
+-- proyecto (la que `p` marca con @agent): es el mismo proceso y la misma conversación.
 -- Antes de abrirlo escribe en el input del agente la referencia a donde estás
 -- (`ruta ` en normal, `ruta:L10-20 ` en visual, el archivo bajo el cursor en la
 -- lista de :Changes), para que solo agregues tu comentario.
 -- Cierra el popup con prefix + d; el agente sigue corriendo en su ventana.
 local M = {}
 
-local AGENT_WINDOW = 2
+-- Respaldo para sesiones creadas antes de @agent: ventana con el nombre del agente
+local AGENT_NAMES = { claude = true, copilot = true, opencode = true }
 local SHELLS = { zsh = true, bash = true, sh = true, fish = true }
 
 local function tmux(args)
@@ -24,6 +25,22 @@ local function project_session()
     local proj = tmux({ "show-options", "-qv", "-t", "=" .. cur .. ":", "@project" })
     if proj and proj ~= "" and tmux({ "has-session", "-t", "=" .. proj }) then return proj end
     return cur
+end
+
+-- Ventana del agente: la marcada con @agent; si no hay, una con nombre de agente.
+-- Nunca se elige por número: sin agente, la ventana 2 puede ser "stack" (lazydocker)
+-- y las teclas de la referencia se tomarían como atajos.
+local function agent_window(session)
+    local out = tmux({ "list-windows", "-t", "=" .. session, "-F",
+        "#{window_id}\t#{@agent}\t#{window_name}\t#{pane_current_command}\t#{pane_current_path}" })
+    if not out then return nil end
+    local fallback
+    for _, line in ipairs(vim.split(out, "\n", { trimempty = true })) do
+        local id, agent, name, cmd, path = unpack(vim.split(line, "\t"))
+        if agent ~= "" then return id, name, cmd, path end
+        if not fallback and AGENT_NAMES[name] then fallback = { id, name, cmd, path } end
+    end
+    if fallback then return unpack(fallback) end
 end
 
 -- Qué archivo (y líneas) mandarle al agente, según dónde estés parado.
@@ -62,18 +79,16 @@ function M.open()
     end
     local session = project_session()
     if not session then return end
-    local target = string.format("=%s:%d", session, AGENT_WINDOW)
-    local info = tmux({ "display-message", "-p", "-t", target, "#{window_id}\t#{pane_current_command}\t#{pane_current_path}" })
-    if not info or info == "" then
-        vim.notify(string.format("La sesión %s no tiene ventana %d", session, AGENT_WINDOW), vim.log.levels.WARN)
+    local win_id, name, cmd, path = agent_window(session)
+    if not win_id then
+        vim.notify(string.format("La sesión %s no tiene ventana de agente", session), vim.log.levels.WARN)
         return
     end
-    local win_id, cmd, path = unpack(vim.split(info, "\t"))
 
     local ref = ref_text(sel, path)
     if ref then
         if SHELLS[cmd] then
-            vim.notify(string.format("En %s:%d no corre ningún agente (solo %s); no envío la referencia", session, AGENT_WINDOW, cmd), vim.log.levels.WARN)
+            vim.notify(string.format("En %s:%s no corre ningún agente (solo %s); no envío la referencia", session, name, cmd), vim.log.levels.WARN)
         else
             tmux({ "send-keys", "-t", win_id, "-l", ref })
         end
