@@ -73,7 +73,7 @@ function M.open()
     local ref = ref_text(sel, path)
     if ref then
         if SHELLS[cmd] then
-            vim.notify("El agente no está corriendo en la ventana " .. AGENT_WINDOW .. "; no envío la referencia", vim.log.levels.WARN)
+            vim.notify(string.format("En %s:%d no corre ningún agente (solo %s); no envío la referencia", session, AGENT_WINDOW, cmd), vim.log.levels.WARN)
         else
             tmux({ "send-keys", "-t", win_id, "-l", ref })
         end
