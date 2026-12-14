@@ -155,7 +155,7 @@ case "$DOCKER" in
      done ;;
 esac
 if $want_stack && command -v lazydocker >/dev/null \
-   && ! tmux list-windows -t "=$SESSION" -F '#W' | grep -qx stack; then
+   && ! grep -qx stack < <(tmux list-windows -t "=$SESSION" -F '#W'); then
   tmux new-window -d -t "=$SESSION:" -n stack -c "$DIR" "lazydocker; exec \$SHELL"
 fi
 
