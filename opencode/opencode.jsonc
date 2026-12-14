@@ -1,5 +1,9 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  // Reglas compartidas entre agentes (dot-files-2027/agents)
+  "instructions": [
+    "~/.config/agents/AGENTS.md"
+  ],
   "plugin": [
     "context-mode"
   ],

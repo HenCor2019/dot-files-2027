@@ -18,8 +18,9 @@ iTerm2 + zsh + starship + tmux + Neovim, Docker con Colima, y agentes de IA
 | `starship/` | Prompt estilo píldoras | `~/.config/starship.toml` |
 | `projects/` | Comando `p`: abre un proyecto y sus repos en tmux | `~/.local/bin/projects` |
 | `opencode/` | opencode con context-mode y el MCP de codegraph | `~/.config/opencode/` |
-| `claude/CLAUDE.md` | Instrucciones globales de Claude Code (p. ej. cómo usar Docker sin bloquearse) | `~/.claude/CLAUDE.md` |
-| `claude/skills/` | Skills de Claude Code: `/grill-me` (te interroga sobre un plan), `/grill-with-docs` (igual, pero escribe `GLOSSARY.md` y ADRs), de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) | `~/.claude/skills/` |
+| `agents/AGENTS.md` | Reglas para cualquier agente (Docker sin bloquearse, commit/PR solo con tu aprobación, proponer grill-me en las decisiones). Claude lo importa desde `claude/CLAUDE.md`, opencode con `instructions` y Copilot lo lee directo | `~/.config/agents/`, `~/.copilot/copilot-instructions.md` |
+| `agents/skills/` | Skills para los tres agentes: `grill-me` (te interroga sobre un plan), `grill-with-docs` (igual, pero escribe `GLOSSARY.md` y ADRs), de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). `/grill-me` en Claude y Copilot, `@grill-me` en opencode | `~/.claude/skills/`, `~/.agents/skills/` |
+| `claude/CLAUDE.md` | Instrucciones de Claude Code: importa `agents/AGENTS.md` | `~/.claude/CLAUDE.md` |
 | `docker/` | Docker CLI apuntando a Colima | `~/.docker/config.json` (copia) |
 | `iterm2/` | Tema Rosé Pine + perfil con Nerd Font | Perfil dinámico de iTerm2 |
 | `node/` | `.nvmrc` con la versión de Node del equipo (nvm) | `nvm alias default` |
