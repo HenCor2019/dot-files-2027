@@ -17,6 +17,7 @@ cask "font-meslo-lg-nerd-font"  # fuente con íconos para iTerm2
 # ── Editor ────────────────────────────────────────────────────
 brew "neovim"
 brew "tree-sitter-cli"
+brew "shellcheck"               # lint de scripts (el mismo check que el CI)
 
 # ── Git ───────────────────────────────────────────────────────
 brew "git"
