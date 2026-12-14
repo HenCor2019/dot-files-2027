@@ -56,6 +56,7 @@ vim.lsp.enable({
     "gopls",
     "rust_analyzer",
     "ts_ls",
+    "oxlint", -- solo se activa en proyectos con .oxlintrc.json; usa el oxlint de node_modules
     "pyright",
     "bashls",
 })
