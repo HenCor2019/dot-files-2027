@@ -18,6 +18,7 @@ Cuando tengas que levantar o revisar servicios de un repo con `docker-compose.ym
 - No hagas `git commit`, `git push` ni abras PRs sin que el usuario lo confirme explícitamente en ese momento. Una confirmación anterior no cuenta para el siguiente commit.
 - Antes de pedir confirmación, deja los cambios sin commit para que el usuario los revise (p. ej. en la vista `:Changes` de nvim) y di qué archivos entrarían y con qué mensaje.
 - Agrega los archivos por nombre (`git add <archivo>`), nunca `git add -A` ni `git add .`.
+- Nunca hagas commit ni push directo a `main` (ni a la rama por defecto o de integración, p. ej. `develop`). Trabaja en una rama y llévalo con un PR, siempre con confirmación.
 
 ## Decisiones: proponer grill-me
 
