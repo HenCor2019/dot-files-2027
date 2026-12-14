@@ -103,7 +103,7 @@ Organiza tu trabajo así:
 
 ```
 ~/projects/
-├── acme/              ← proyecto (cliente, empresa…)
+├── acme/             ← proyecto (cliente, empresa…)
 │   ├── .project      ← opcional: AGENT=opencode, DOCKER=1
 │   ├── orders-api/   ← repos git
 │   └── users-api/
