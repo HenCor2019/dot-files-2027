@@ -103,7 +103,7 @@ Organiza tu trabajo así:
 
 ```
 ~/projects/
-├── fpm/              ← proyecto (cliente, empresa…)
+├── acme/              ← proyecto (cliente, empresa…)
 │   ├── .project      ← opcional: AGENT=opencode, DOCKER=1
 │   ├── orders-api/   ← repos git
 │   └── users-api/
@@ -113,7 +113,7 @@ Organiza tu trabajo así:
 | Comando | Hace |
 |---|---|
 | `p` | Elige un proyecto con fzf y luego sus repos (`TAB` marca varios, `ESC` ninguno) |
-| `p fpm` | Va directo al proyecto `fpm` |
+| `p acme` | Va directo al proyecto `acme` |
 
 Abre:
 - Sesión **`<proyecto>`**: ventana `main` (terminal) + ventana con el agente.
