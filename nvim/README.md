@@ -250,7 +250,8 @@ nvim/
 | `<leader>gg` | Fugitive a pantalla completa |
 | `<leader>gd` | Ver diff en split |
 | `<leader>go` | Apagar/encender el diff overlay (activado por defecto) |
-| `<leader>gc` / `:Changes` | Vista de cambios sin commit: lista 20% + archivo con diff 80% (se abre sola con `nvim` sin argumentos). En la lista: `j/k` previsualiza, `<CR>` abre el archivo a pantalla completa y oculta la lista, `a` git add / quitar del stage, `A` add de todo, `r` refresca, `q` cierra |
+| `<leader>gc` / `:Changes` | Vista de cambios sin commit: lista 20% + archivo con diff 80% (se abre sola con `nvim` sin argumentos). En la lista: `j/k` previsualiza, `<CR>` entra al archivo (la lista queda abierta; vuelve con `<leader>gc`), `a` git add / quitar del stage, `A` add de todo, `r` refresca, `q` cierra |
+| `<leader>ca` | Popup de tmux con el agente de la ventana 2 de la sesión del proyecto: el mismo proceso, misma conversación. Escribe en su input la ruta del archivo actual (en visual, `ruta:L10-20`; en la lista de `:Changes`, el archivo bajo el cursor). Cierra con `prefix` `d` |
 
 ### GitHub Copilot
 

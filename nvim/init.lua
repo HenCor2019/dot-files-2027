@@ -7,5 +7,6 @@ require("pack")
 require("treesitter")
 require("lsp")
 require("changes")
+require("agent")
 
 vim.cmd.colorscheme("rose-pine")
