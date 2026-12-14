@@ -9,9 +9,11 @@ require("mason-tool-installer").setup({
         "rust-analyzer",
         "typescript-language-server",
         "pyright",
+        "bash-language-server",
         -- Formatters / linters
         "prettierd",
         "ruff",
+        "shellcheck",       -- lo usa bashls para los avisos
         -- Debug adapters (DAP)
         "delve",            -- Go
         "debugpy",          -- Python
@@ -55,4 +57,5 @@ vim.lsp.enable({
     "rust_analyzer",
     "ts_ls",
     "pyright",
+    "bashls",
 })
