@@ -23,6 +23,7 @@ brew "shellcheck"               # lint de scripts (el mismo check que el CI)
 brew "git"
 brew "gh"
 brew "lazygit"
+brew "azure-cli"                # az boards para p -t azure=<id> (luego: az extension add --name azure-devops)
 
 # ── Lenguajes ─────────────────────────────────────────────────
 brew "node"
