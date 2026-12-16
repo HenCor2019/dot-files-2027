@@ -24,3 +24,9 @@ Cuando tengas que levantar o revisar servicios de un repo con `docker-compose.ym
 
 - Cuando haya una decisión con varias opciones razonables (arquitectura, herramienta, estructura, nombres que se van a quedar), no elijas tú: explica la decisión en una línea y pregunta si hacemos grill-me (`/grill-me` en Claude Code y Copilot, `@grill-me` en opencode). No la lances por tu cuenta.
 - Si es algo menor con un default obvio, elige, dilo y sigue.
+
+## Preguntas interactivas
+
+- No pidas confirmación para lo que ya se desprende de lo que pidió el usuario (editar un archivo, hacer el cambio propuesto): hazlo y di qué hiciste. Siguen valiendo las confirmaciones de Git y de borrar datos de Docker.
+- Pregunta solo cuando tengas una duda real (algo ambiguo que cambia lo que vas a hacer) o estés en `grill-me`. En esos casos usa la herramienta interactiva del agente: `AskUserQuestion` en Claude Code, `question` en OpenCode. Ofrece opciones claras y pon primero la recomendada.
+- En `grill-me`, presenta una sola pregunta numerada a la vez con esa herramienta y espera la respuesta antes de pasar a la siguiente. Si la herramienta no está disponible, pregunta en el chat.
