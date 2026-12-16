@@ -126,6 +126,52 @@ Abre:
   nunca con `DOCKER=0`). Ahí ves lo que levanta el agente.
 - Una sesión **`<proyecto>-<repo>`** por cada repo elegido.
 
+Para limitar qué agentes ven el código de un proyecto (cada uno usa una cuenta
+distinta), agrega `AGENTS_ALLOWED=copilot` (o `copilot,opencode`) a su `.project`:
+fzf solo ofrece esos y `-a` con otro falla. Sin la línea, se permiten todos.
+
+**Modo task**: `p <proyecto> -t azure=1234` abre la sesión
+del proyecto y una ventana **`task-1234`** que, en segundo plano:
+
+1. trae la task de Azure DevOps con `az` y la guarda como markdown corto en
+   `~/.cache/projects/tasks/azure-1234.task.md` (descripción, criterios, repro
+   steps, parent/relacionados y los últimos comentarios);
+2. la analiza con `TASK_AGENT` **en solo lectura** (`copilot` sin permiso de
+   escritura, o `claude -p` solo con Read/Grep/Glob; el prompt va por stdin) y
+   deja en `azure-1234.md` la task, una sección corta de "Dudas y riesgos" y una
+   línea `REPO: <repo> | alta|media|baja | <por qué> | <ruta de evidencia>` por
+   repo a tocar (o `SIN_REPOS: <por qué>`). Ese archivo es el que lee después el
+   agente que programa;
+3. te muestra un fzf con los repos propuestos arriba (los de confianza alta ya
+   marcados) y el resto debajo. En el preview: confianza, por qué, evidencia
+   (`⚠ evidencia no encontrada` si la ruta no existe) y el `git log`. Si no
+   propone ningún repo, solo te avisa;
+4. abre una sesión por repo elegido (y `stack` si alguno tiene compose), agrega
+   al análisis la sección "Repos confirmados" y escribe la ruta del archivo en
+   el input del agente, **sin Enter** (como `,ca`), para que completes tú la
+   instrucción. Al final, `task 1234 lista` en la barra de tmux.
+
+Si ya está en caché lo reutiliza; `--refresh` vuelve a traer y analizar. Para
+retomar una task (p. ej. después de apagar la compu) corre lo mismo otra vez: no
+vuelve a llamar al agente que analiza y el fzf marca los repos que elegiste la
+última vez. El agente que programa arranca una conversación nueva; para seguir la
+anterior, en su ventana: `opencode --continue` (o `claude --continue`). Si algo
+falla, te avisa en la barra de tmux. Una task a la vez. Necesita en `.project`:
+
+```
+AZURE_ORG=mi-org                    # o https://dev.azure.com/mi-org
+AZURE_CONFIG_DIR=~/.azure-mi-org    # opcional: login de az aparte para esa organización
+TASK_AGENT=copilot                  # quién analiza: copilot o claude (por defecto, AGENT)
+COPILOT_LOGIN=mi-usuario            # opcional: falla si Copilot tiene otra cuenta logueada
+```
+
+`TASK_AGENT` tiene que estar en `AGENTS_ALLOWED`. opencode no se acepta para
+analizar: su agente `plan` no escribe porque el modelo obedece, no porque se lo
+impidan.
+
+Una vez: `az extension add --name azure-devops` y `az login` (con el mismo
+`AZURE_CONFIG_DIR=... ` delante si lo usas).
+
 Salta entre ellas con `Ctrl+b` `s`. Variables opcionales: `PROJECTS_ROOT`
 (por defecto `~/projects`) y `PROJECTS_AGENT` (por defecto `claude`).
 

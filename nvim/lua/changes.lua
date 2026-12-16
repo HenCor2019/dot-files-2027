@@ -23,8 +23,24 @@ local function changed_files(root)
     return files
 end
 
+-- La vista sigue viva mientras exista la lista; la ventana del archivo se recrea si la cerraste
 local function valid(s)
-    return s and vim.api.nvim_win_is_valid(s.list_win) and vim.api.nvim_win_is_valid(s.file_win)
+    return s and vim.api.nvim_win_is_valid(s.list_win)
+end
+
+-- Si cerraste la ventana del archivo (:q, :bd...), abre otra a la derecha de la lista
+local function ensure_file_win(s)
+    if vim.api.nvim_win_is_valid(s.file_win) and vim.api.nvim_win_get_tabpage(s.file_win) == s.tab then return end
+    vim.api.nvim_win_call(s.list_win, function()
+        vim.cmd("belowright vsplit")
+        s.file_win = vim.api.nvim_get_current_win()
+    end)
+    -- El split hereda las opciones de la lista: devuélvele las normales
+    for _, opt in ipairs({ "number", "relativenumber", "signcolumn", "cursorline", "wrap", "winfixwidth" }) do
+        vim.wo[s.file_win][opt] = vim.api.nvim_get_option_value(opt, { scope = "global" })
+    end
+    vim.api.nvim_win_set_width(s.list_win, math.floor(vim.o.columns * 0.2))
+    s.current = nil
 end
 
 local function render(s)
@@ -48,10 +64,20 @@ local function jump_first_hunk(s, buf)
     return true
 end
 
+-- Ruta canónica para comparar (resuelve symlinks; si el archivo no existe, la deja igual)
+local function canon(path)
+    return vim.uv.fs_realpath(path) or vim.fs.normalize(path)
+end
+
 local function preview(s)
     local row = vim.api.nvim_win_get_cursor(s.list_win)[1]
     local f = s.files[row]
-    if not f or f.path == s.current then return end
+    if not f then return end
+    ensure_file_win(s)
+    -- Compara con lo que hay de verdad en la ventana, no con lo último que abrió la lista:
+    -- si cambiaste de archivo ahí dentro, s.current ya no sirve.
+    local shown = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(s.file_win))
+    if f.path == s.current and shown ~= "" and canon(shown) == canon(s.root .. "/" .. f.path) then return end
     s.current = f.path
     vim.api.nvim_win_call(s.file_win, function()
         vim.cmd.edit(vim.fn.fnameescape(s.root .. "/" .. f.path))
@@ -91,6 +117,7 @@ function M.open(opts)
         vim.api.nvim_set_current_tabpage(M.state.tab)
         vim.api.nvim_set_current_win(M.state.list_win)
         render(M.state)
+        preview(M.state)
         return
     end
 
@@ -107,7 +134,11 @@ function M.open(opts)
     -- Si la pestaña actual tiene una sola ventana (p. ej. tras cerrar la lista), la reutiliza
     local cur_buf = vim.api.nvim_get_current_buf()
     local cur_file = vim.api.nvim_buf_get_name(cur_buf)
-    if not opts.reuse_tab and #vim.api.nvim_tabpage_list_wins(0) > 1 then vim.cmd.tabnew() end
+    -- Solo cuentan las ventanas normales: las flotantes (notificaciones, mini.files, pickers) no
+    local normal_wins = vim.tbl_filter(function(w)
+        return vim.api.nvim_win_get_config(w).relative == ""
+    end, vim.api.nvim_tabpage_list_wins(0))
+    if not opts.reuse_tab and #normal_wins > 1 then vim.cmd.tabnew() end
     local s = { root = root, tab = vim.api.nvim_get_current_tabpage(), file_win = vim.api.nvim_get_current_win() }
     vim.cmd("topleft vsplit")
     s.list_win = vim.api.nvim_get_current_win()
